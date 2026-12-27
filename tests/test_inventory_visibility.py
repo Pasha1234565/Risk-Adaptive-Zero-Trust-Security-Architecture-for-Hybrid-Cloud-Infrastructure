@@ -188,7 +188,7 @@ def test_events_are_limited_to_the_callers_identity(make_client):
 
 def test_alerts_are_scoped_and_only_soc_roles_can_triage(make_client):
     admin = _signed_in(make_client, ADMIN)
-    _finance_event(admin, threat="malicious")  # BLOCK raises an alert for finance
+    event_id = _finance_event(admin, threat="malicious")  # BLOCK raises an alert for finance
     finance = _user(FINANCE[0])
     with database.get_db() as conn:
         alert_id = conn.execute(
@@ -202,7 +202,10 @@ def test_alerts_are_scoped_and_only_soc_roles_can_triage(make_client):
     assert alert_id not in {a["id"] for a in body["alerts"]}
     assert contractor.post(f"/api/alerts/{alert_id}/ack").status_code == 403
 
-    finance_view = _signed_in(make_client, FINANCE).get("/api/alerts?status=open&limit=500").json()
+    finance_browser = _signed_in(make_client, FINANCE)
+    alerts = finance_browser.get("/api/dashboard").json()["alerts"]
+    assert any(a["id"] == alert_id and a["event_id"] == event_id for a in alerts)
+    finance_view = finance_browser.get("/api/alerts?status=open&limit=500").json()
     assert alert_id in {a["id"] for a in finance_view["alerts"]}
     assert _signed_in(make_client, FINANCE).post(f"/api/alerts/{alert_id}/ack").status_code == 403
 
@@ -223,6 +226,11 @@ def test_dashboard_is_scoped_for_non_soc_roles(make_client):
     response = _signed_in(make_client, CONTRACTOR).get("/api/dashboard")
     body = response.json()
     assert body["scope"] == "self"
+    assert sum(row["count"] for row in body["flows"]) == body["stats"]["events_24h"]
+    with database.get_db() as conn:
+        for route in body["flows"]:
+            subject = conn.execute("SELECT user_id FROM events WHERE id = ?", (route["latest_id"],)).fetchone()
+            assert subject["user_id"] == contractor["id"]
     assert body["stats"]["events_total"] == own_total
     assert all(item["user_name"] == contractor["name"] for item in body["recent"])
     for device_name in _foreign_device_names(contractor["id"]):

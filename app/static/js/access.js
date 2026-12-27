@@ -154,6 +154,71 @@
     );
   }
 
+  // Keep only display values. Never copy a challenge token or a resource preview.
+  let baseline = null;
+
+  function snapshot(result) {
+    return {
+      id: result.event_id,
+      decision: result.decision,
+      score: result.risk_score,
+      subject: [result.user.name, result.device.name, result.resource.name].join(" / "),
+      points: Object.fromEntries(result.signals.map(signal => [signal.key, signal.points])),
+      escalation: result.policy.escalation_points,
+    };
+  }
+
+  function compare(result) {
+    const area = document.getElementById("comparison");
+    const current = snapshot(result);
+    area.replaceChildren();
+    const button = document.createElement("button");
+    button.className = "btn btn-ghost small";
+    button.type = "button";
+    button.textContent = baseline ? "Unpin baseline" : "Pin as baseline";
+    button.onclick = function () {
+      baseline = baseline ? null : current;
+      compare(result);
+      area.querySelector("button").focus();
+    };
+    const heading = document.createElement("div");
+    heading.className = "preview-head";
+    const title = document.createElement("h3");
+    title.textContent = baseline ? "Compared with #" + baseline.id : "Compare decisions";
+    heading.append(title, button);
+    area.append(heading);
+    const summary = document.createElement("p");
+    summary.className = "preview-note";
+    area.append(summary);
+    if (!baseline || (current.id === baseline.id && current.decision === baseline.decision && current.score === baseline.score)) {
+      summary.textContent = baseline
+        ? "Change one input and evaluate again to see which risk contributions moved."
+        : "Pin this result to compare the next request in this tab.";
+      return;
+    }
+    summary.textContent = baseline.subject === current.subject
+      ? current.subject : baseline.subject + " → " + current.subject;
+    function row(label, before, after) {
+      const entry = document.createElement("div");
+      entry.className = "delta";
+      const change = after - before;
+      const value = document.createElement("strong");
+      value.textContent = (change > 0 ? "+" : "") + change.toFixed(1);
+      const scores = document.createElement("span");
+      scores.textContent = before.toFixed(1) + " → " + after.toFixed(1);
+      entry.append(label, scores, value);
+      area.append(entry);
+    }
+    row(baseline.decision + " → " + current.decision, baseline.score, current.score);
+    for (const signal of result.signals) {
+      const points = baseline.points[signal.key];
+      if (points !== signal.points) row(signal.label, points, signal.points);
+    }
+    if (baseline.escalation !== current.escalation) {
+      row("Policy escalation", baseline.escalation, current.escalation);
+    }
+  }
+
   function renderResult(result) {
     state.result = result;
     const meta = window.ZT.decisionMeta(result.decision);
@@ -186,6 +251,7 @@
           '<div class="result-stat"><span>Policy escalation</span><strong>+' + Number(policy.escalation_points || 0).toFixed(1) + "</strong></div>" +
           '<div class="result-stat"><span>Decision latency</span><strong class="mono">' + Number(result.latency_ms).toFixed(2) + " ms</strong></div>" +
         "</div>" +
+        '<div class="preview-box" id="comparison" aria-live="polite"></div>' +
         '<div class="result-body">' +
           '<div class="result-columns">' +
             '<div class="panel-block"><h3>Why this decision</h3><ul class="reason-list">' + reasonsHtml(result.reasons) + "</ul>" +
@@ -225,6 +291,7 @@
 
     window.Charts.gauge(document.getElementById("risk-gauge"), result.risk_score, result.decision);
 
+    compare(result);
     if (challenge) bindChallenge(result);
     const previewBtn = document.getElementById("preview-btn");
     if (previewBtn) previewBtn.addEventListener("click", function () { preview(result); });

@@ -5,9 +5,9 @@
   const COLORS = {
     ALLOW: "#34d399",
     CHALLENGE: "#fbbf24",
-    RESTRICT: "#fb923c",
+    RESTRICT: "var(--restrict)",
     BLOCK: "#f87171",
-    accent: "#22d3ee",
+    accent: "var(--accent)",
     track: "rgba(148,163,184,.1)",
   };
 

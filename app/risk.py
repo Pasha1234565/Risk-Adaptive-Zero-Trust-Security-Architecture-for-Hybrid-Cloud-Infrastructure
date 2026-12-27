@@ -311,12 +311,13 @@ def evaluate(
 
         # Organisational policies --------------------------------------------
         req = _policy_requirements(policies, resource)
+        role_denied = req["role_restricted"] and user["role"] not in req["allowed_roles"]
         policy_notes: list[str] = []
         for policy in req["matching"]:
             policy_notes.append(policy["name"])
             if policy["effect"] != "enforce":
                 continue
-            if req["role_restricted"] and user["role"] not in req["allowed_roles"]:
+            if role_denied:
                 escalations += 18.0
                 min_decision = _max_decision(min_decision, "RESTRICT")
                 reasons.append(
@@ -398,6 +399,7 @@ def evaluate(
                 "required_trust": req["required_trust"],
                 "mfa_required": req["mfa_required"],
                 "role_restricted": req["role_restricted"],
+                "role_denied": role_denied,
                 "escalation_points": round(escalations, 1),
             },
             "context": ctx,

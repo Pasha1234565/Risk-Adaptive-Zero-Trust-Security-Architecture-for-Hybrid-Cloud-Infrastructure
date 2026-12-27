@@ -957,9 +957,32 @@ def dashboard(request: Request):
             f"WHERE a.status = 'open'{mine_e}",
             me_param,
         ).fetchone()["n"]
+        # Rank within each visible route before aggregating. The newest event
+        # must follow timestamp order, since imported history can arrive late.
+        flows = database.rows(
+            conn,
+            f"""WITH visible AS (
+                    SELECT e.id, e.ts, e.decision, e.latency_ms, e.risk_score,
+                           COALESCE(r.zone, 'unknown') AS zone
+                    FROM events e LEFT JOIN resources r ON r.id = e.resource_id
+                    WHERE e.ts >= ?{mine_e}
+                ), ranked AS (
+                    SELECT *,
+                        ROW_NUMBER() OVER (PARTITION BY zone, decision ORDER BY ts DESC, id DESC) AS newest,
+                        ROW_NUMBER() OVER (PARTITION BY zone, decision ORDER BY latency_ms) AS position,
+                        COUNT(*) OVER (PARTITION BY zone, decision) AS size
+                    FROM visible
+                )
+                SELECT zone, decision, COUNT(*) AS count, ROUND(AVG(risk_score), 1) AS avg_risk,
+                       MAX(CASE WHEN newest = 1 THEN id END) AS latest_id,
+                       MAX(CASE WHEN position = (95 * size + 99) / 100 THEN latency_ms END) AS p95_ms
+                FROM ranked GROUP BY zone, decision ORDER BY zone, decision""",
+            [cutoff] + me_param,
+        )
         risk_rows = database.rows(
             conn,
-            f"SELECT risk_score FROM events WHERE ts >= ?{mine} ORDER BY id DESC LIMIT 1000",
+            f"""SELECT MIN(4, CAST(risk_score / 20 AS INTEGER)) AS band, COUNT(*) AS n
+                FROM events WHERE ts >= ?{mine} GROUP BY band""",
             [cutoff] + me_param,
         )
         recent = database.rows(
@@ -977,9 +1000,9 @@ def dashboard(request: Request):
         )
         alerts = database.rows(
             conn,
-            f"""SELECT a.id, a.ts, a.severity, a.title, a.detail, a.status
+            f"""SELECT a.id, a.event_id, a.ts, a.severity, a.title, a.detail, a.status
                FROM alerts a LEFT JOIN events e ON e.id = a.event_id
-               WHERE a.status = 'open'{mine_e} ORDER BY a.ts DESC LIMIT 5""",
+               WHERE a.status = 'open'{mine_e} ORDER BY a.ts DESC, a.id DESC LIMIT 5""",
             me_param,
         )
         latest_eval = conn.execute(
@@ -996,8 +1019,7 @@ def dashboard(request: Request):
         item["simulated"] = _is_simulated(item)
     bins = [0, 0, 0, 0, 0]
     for row in risk_rows:
-        index = min(4, int(float(row["risk_score"]) // 20))
-        bins[index] += 1
+        bins[row["band"]] = row["n"]
     detection = {}
     if latest_eval:
         try:
@@ -1019,6 +1041,7 @@ def dashboard(request: Request):
             "detection_accuracy": detection.get("accuracy"),
             "false_positive_rate": detection.get("false_positive_rate"),
         },
+        "flows": flows,
         "risk_bins": [
             {"label": "0-19", "count": bins[0]},
             {"label": "20-39", "count": bins[1]},

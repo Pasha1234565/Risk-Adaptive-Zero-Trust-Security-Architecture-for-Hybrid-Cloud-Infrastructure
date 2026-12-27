@@ -264,4 +264,5 @@ def test_console_flags_follow_the_role(make_client, credentials, expected):
 
     assert f'data-can-simulate="{expected}"' in access
     assert f'data-user-id="{_user(credentials[0])["id"]}"' in access
+    assert ('id="run-evaluation"' in browser.get("/evaluation").text) is (expected == "yes")
     assert ('id="simulation-restricted"' in simulation) is (expected == "no")

@@ -10,7 +10,39 @@
       window.ZT.escape(foot) + "</div></div>";
   }
 
+  function comparePolicies(metrics) {
+    const box = document.getElementById("policy-comparison");
+    if (!metrics.role_only) {
+      box.textContent = "This saved run predates the role comparison. An analyst or administrator can run a fresh evaluation.";
+      return;
+    }
+    box.replaceChildren();
+    const measures = [
+      ["Attacks flagged", "tp", metrics.samples.attack],
+      ["Normal requests flagged", "fp", metrics.samples.normal],
+    ];
+    for (const [label, field, total] of measures) {
+      const chart = document.createElement("div");
+      const title = document.createElement("h3");
+      title.textContent = label;
+      chart.append(title);
+      for (const [name, data] of [["Role only", metrics.role_only], ["Adaptive", metrics.detection]]) {
+        const row = document.createElement("div");
+        const bar = document.createElement("meter");
+        bar.max = total || 1;
+        bar.value = data[field];
+        bar.setAttribute("aria-label", label + " · " + name);
+        const count = document.createElement("span");
+        count.textContent = data[field] + " / " + total;
+        row.append(name, bar, count);
+        chart.append(row);
+      }
+      box.append(chart);
+    }
+  }
+
   function renderMetrics(metrics) {
+    comparePolicies(metrics);
     state.currentId = metrics.run_id || null;
     const detection = metrics.detection || {};
     const anomaly = metrics.anomaly_detection || {};
@@ -195,7 +227,7 @@
       await loadRun(state.runs[0].id);
     }
 
-    document.getElementById("run-evaluation").addEventListener("click", runEvaluation);
+    document.getElementById("run-evaluation")?.addEventListener("click", runEvaluation);
     document.getElementById("refresh-history").addEventListener("click", async function () {
       await loadHistory();
       window.ZT.toast("Evaluation history refreshed.", "ok");
