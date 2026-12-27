@@ -202,18 +202,21 @@
 
     const menuBtn = document.getElementById("menu-btn");
     if (menuBtn) {
-      menuBtn.addEventListener("click", function () {
-        document.body.classList.toggle("nav-open");
+      function navigation(open) {
+        document.body.classList.toggle("nav-open", open);
+        menuBtn.setAttribute("aria-expanded", String(open));
+        if (open) document.querySelector(".nav-item.active, .nav-item").focus();
+      }
+      menuBtn.addEventListener("click", () => navigation(!document.body.classList.contains("nav-open")));
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && document.body.classList.contains("nav-open")) {
+          navigation(false);
+          menuBtn.focus();
+        }
       });
-      document.querySelectorAll(".nav-item").forEach(function (link) {
-        link.addEventListener("click", function () {
-          document.body.classList.remove("nav-open");
-        });
-      });
-      document.addEventListener("click", function (event) {
-        if (!document.body.classList.contains("nav-open")) return;
-        if (event.target.closest(".sidebar") || event.target.closest("#menu-btn")) return;
-        document.body.classList.remove("nav-open");
+      document.addEventListener("click", event => {
+        if (event.target.closest("#menu-btn")) return;
+        if (!event.target.closest(".sidebar") || event.target.closest(".nav-item")) navigation(false);
       });
     }
 

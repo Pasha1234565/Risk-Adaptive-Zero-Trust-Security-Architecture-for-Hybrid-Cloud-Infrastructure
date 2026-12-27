@@ -10,6 +10,33 @@ service or production data is required.
 
 ---
 
+![Resource zones connected to policy outcomes in the local demo](docs/console/dashboard.webp)
+
+[Sign-in preview](docs/console/sign-in.webp) · [Policy comparison](docs/console/evaluation.webp)
+
+## Trace a decision
+
+1. Sign in with a local demo identity. On **Trust overview**, select a resource zone and
+   an outcome. The map counts decisions over the last 24 hours. Wider lines indicate
+   more requests. The detail strip shows mean risk and nearest-rank p95 engine time
+   for one path. **Inspect latest** opens its newest event in Monitoring.
+2. In **Access console**, evaluate a request and choose **Pin as baseline**. Change
+   one input, such as device recognition, and evaluate again. The comparison shows
+   both decisions, the change in total risk, and the signals or policy points that
+   moved. Pinning keeps a display snapshot only in memory until unpinned or reloaded.
+   Both evaluations still follow normal policy and audit rules.
+3. Open **Evaluation** to compare a role-only rule with adaptive decisions on the
+   same labelled synthetic requests. The role-only rule flags identities excluded by
+   enabled category role lists. It ignores device posture, MFA and behaviour. It is
+   a measurement only and never controls access. Older saved runs need a fresh
+   evaluation by a security administrator or analyst to populate the comparison.
+
+For an optional browser check, start the app with a fresh demo data directory,
+install Playwright and Chromium separately, then run
+`python scripts/check_access_flows.py 8000` (replace the port as needed).
+The check writes two synthetic requests and verifies the map, decision comparison,
+event drill-down, mobile navigation and role-specific controls.
+
 ## Quick start
 
 ### Windows

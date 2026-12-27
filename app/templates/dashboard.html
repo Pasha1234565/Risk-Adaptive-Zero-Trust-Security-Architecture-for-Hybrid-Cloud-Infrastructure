@@ -4,14 +4,15 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <p class="eyebrow">Security operations · last 24 hours</p>
-    <h1>Trust overview</h1>
-    <p class="lede">Every access request across the private data centre and public cloud is evaluated continuously. No network location is implicitly trusted.</p>
+    <p class="eyebrow">Decision paths · Last 24 hours</p>
+    <h1>Access flows</h1>
+
     {% if not can_simulate %}
     <p class="lede" id="scope-note">Figures cover your own identity's access decisions only. Security operations roles see the whole estate.</p>
     {% endif %}
   </div>
   <div class="head-actions">
+    <a class="btn btn-primary" href="/access">Evaluate request ↗</a>
     <span class="updated" id="updated-at">Loading telemetry…</span>
     <button class="btn btn-ghost" id="refresh-dashboard">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.1 9a7 7 0 0 1 11.6-2.4L20 9M4 15l2.3 2.4A7 7 0 0 0 17.9 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -20,10 +21,19 @@
   </div>
 </div>
 
-<div class="kpi-grid" id="kpi-grid">
-  <div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div>
-  <div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div>
-</div>
+<section class="route-map" aria-label="Access decisions by resource zone">
+  <div class="map-head">
+    <span>Resource zone</span>
+    <span>Policy decision</span>
+  </div>
+  <div class="routes">
+    <div id="zones"></div>
+    <svg id="ribbons" aria-hidden="true" viewBox="0 0 600 280" preserveAspectRatio="none"></svg>
+    <div id="outcomes"></div>
+  </div>
+  <div class="route-detail" id="route-detail" aria-live="polite">Loading decisions…</div>
+</section>
+<div class="kpi-grid" id="kpi-grid"></div>
 
 <div class="grid grid-2-1">
   <section class="card">
@@ -32,12 +42,7 @@
       <span class="chip">0 – 100 scale</span>
     </div>
     <div class="chart-box" id="risk-bars"></div>
-    <div class="chart-legend">
-      <span><i class="swatch allow"></i>Allow</span>
-      <span><i class="swatch challenge"></i>Challenge</span>
-      <span><i class="swatch restrict"></i>Restrict</span>
-      <span><i class="swatch block"></i>Block</span>
-    </div>
+    <p class="muted">Score bands show risk before policy overrides.</p>
   </section>
 
   <section class="card">
@@ -64,9 +69,9 @@
       <span class="status-chip ok"><span class="pulse"></span>Online</span>
     </div>
     <dl class="meta-grid" id="model-meta"></dl>
-    <div class="model-foot">
+    {% if user.is_admin %}<div class="model-foot">
       <a class="link" href="/admin">Inspect model &amp; thresholds →</a>
-    </div>
+    </div>{% endif %}
   </section>
 </div>
 

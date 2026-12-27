@@ -19,43 +19,19 @@
     </div>
 
     <div class="login-copy">
-      <p class="eyebrow">Risk-adaptive access control</p>
-      <h1>Never trust.<br><em>Always verify.</em></h1>
-      <p>Continuous evaluation of identity, device posture, behavioural context and resource sensitivity across private and public cloud boundaries.</p>
+      <h1>Access<br><em>in context.</em></h1>
+      <p>Follow a request across the hybrid cloud, from identity checks to the final policy decision.</p>
     </div>
-
-    <div class="login-flow" aria-label="Decision pipeline">
-      <div class="flow-step"><span>01</span>Identity</div>
-      <div class="flow-line"></div>
-      <div class="flow-step"><span>02</span>Context</div>
-      <div class="flow-line"></div>
-      <div class="flow-step"><span>03</span>Anomaly</div>
-      <div class="flow-line"></div>
-      <div class="flow-step"><span>04</span>Risk</div>
-      <div class="flow-line"></div>
-      <div class="flow-step accent"><span>05</span>Decision</div>
-    </div>
-
-    <div class="login-stats">
-      <div><strong>6</strong><span>context signals</span></div>
-      <div><strong>4</strong><span>adaptive outcomes</span></div>
-      <div><strong>12</strong><span>attack scenarios</span></div>
-    </div>
-
-    <div class="login-decisions">
-      <span class="decision-dot allow"></span><span>Allow</span>
-      <span class="decision-dot challenge"></span><span>Challenge</span>
-      <span class="decision-dot restrict"></span><span>Restrict</span>
-      <span class="decision-dot block"></span><span>Block</span>
-    </div>
+    <svg class="terrain" preserveAspectRatio="none" viewBox="0 0 800 450" aria-hidden="true"></svg>
+    <div class="map-head"><span>01 / Private network</span><span>02 / Public cloud</span></div>
   </section>
 
   <section class="login-panel">
     <div class="login-card">
       <div class="login-card-head">
         <span class="env-pill"><span class="pulse"></span>{{ environment }}</span>
-        <h2>Security operations sign in</h2>
-        <p>Authenticate to the local decision engine and analytics console.</p>
+        <h2>Sign in</h2>
+        <p>Use a demo identity or enter your credentials.</p>
       </div>
 
       <form id="login-form" class="login-form" autocomplete="on" novalidate>
@@ -70,28 +46,28 @@
             <button type="button" class="reveal" id="reveal-btn" aria-label="Show password">Show</button>
           </div>
         </label>
-        <p class="form-error" id="login-error" hidden></p>
+        <p class="form-error" id="login-error" role="alert" hidden></p>
         <button class="btn btn-primary btn-block" type="submit" id="login-btn">
-          <span>Authenticate</span>
+          <span>Sign in</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </form>
 
       <div class="demo-access">
-        <div class="demo-head"><span>Demo identities</span><small>Click to fill credentials</small></div>
+        <div class="demo-head"><span>Demo identities</span><small>Select to fill</small></div>
         <div class="demo-list">
           {% for account in demo_accounts %}
           <button type="button" class="demo-account" data-email="{{ account.email }}" data-password="{{ account.password }}">
             <span class="demo-avatar">{{ account.name[0] }}</span>
             <span class="demo-info">
               <strong>{{ account.name }}</strong>
-              <small>{{ account.email }}</small>
+              <small>{{ account.role | replace('_', ' ') }}</small>
             </span>
-            <span class="role-tag">{{ account.role | replace('_', ' ') }}</span>
+
           </button>
           {% endfor %}
         </div>
-        <p class="demo-note">The service account has MFA disabled by design; all other demo identities use TOTP step-up.</p>
+        <p class="demo-note">All demo identities except the service account use TOTP for step-up verification.</p>
       </div>
 
       <p class="login-foot">Local research prototype · v{{ version }} · No production data</p>

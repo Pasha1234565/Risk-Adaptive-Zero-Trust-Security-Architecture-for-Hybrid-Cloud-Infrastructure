@@ -95,15 +95,15 @@ def run_evaluation(
     attack_results: list[dict[str, Any]] = []
     per_scenario: list[dict[str, Any]] = []
     engine_errors = 0
-    total_requests = 0
+    failed_samples = 0
 
     for scenario in simulator.SCENARIOS:
         try:
             results = simulator.run_scenario(scenario["id"], variants=variants, persist=False)
         except Exception:  # pragma: no cover - defensive, surfaced in availability
             engine_errors += 1
+            failed_samples += max(1, variants)
             continue
-        total_requests += len(results)
         attack_results.extend(results)
         primary = results[0]
         per_scenario.append(
@@ -120,10 +120,13 @@ def run_evaluation(
             }
         )
 
-    total_requests += len(normal_results)
     all_results = normal_results + attack_results
     y_true = [0] * len(normal_results) + [1] * len(attack_results)
     y_pred = [1 if result["decision"] != "ALLOW" else 0 for result in all_results]
+    # Evaluate the category role lists on the very same samples. This
+    # comparator never grants access, creates a challenge or persists events.
+    role_only = [int(result["policy"]["role_denied"]) for result in all_results]
+    total_requests = len(all_results) + failed_samples
     y_anomaly = [
         1 if result["anomaly_score"] >= model.threshold else 0 for result in all_results
     ]
@@ -142,6 +145,7 @@ def run_evaluation(
             "attack": len(attack_results),
         },
         "detection": _binary_metrics(y_true, y_pred),
+        "role_only": _binary_metrics(y_true, role_only),
         "anomaly_detection": _binary_metrics(y_true, y_anomaly),
         "decisions": decisions,
         "latency": {
@@ -153,11 +157,12 @@ def run_evaluation(
             "service_latency_ms": _service_latency_ms(),
         },
         "availability": {
-            "successful": total_requests - engine_errors,
+            "successful": len(all_results),
             "total": total_requests,
-            "rate": round((total_requests - engine_errors) / total_requests * 100, 2)
+            "rate": round(len(all_results) / total_requests * 100, 2)
             if total_requests else 0.0,
             "engine_errors": engine_errors,
+            "missing_samples": failed_samples,
         },
         "model": {
             "algorithm": "IsolationForest + contextual rules",
